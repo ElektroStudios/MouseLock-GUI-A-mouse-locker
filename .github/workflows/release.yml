@@ -86,7 +86,6 @@ jobs:
         run: |
           import os
           import shutil
-          import zipfile
           from pathlib import Path
 
           workspace = Path(os.environ['GITHUB_WORKSPACE'])
@@ -115,13 +114,12 @@ jobs:
                   else:
                       shutil.copy2(path, destination)
 
-          # The installer uses this original launcher in its CLI shortcuts.
-          # Preserve its bytes without executing it or modifying the mouse state.
+          # Stage the tracked launcher used by the installer CLI shortcuts.
+          # Preserve its contents without executing it or modifying the mouse state.
           name = 'MouseLock.CLI.cmd'
-          with zipfile.ZipFile(workspace / '# Inno Setup Source-Code.zip') as archive:
-              data = archive.read(f'{{app}}/{name}')
+          data = (workspace / 'Scripts' / name).read_bytes()
           if not data:
-              raise ValueError('Empty original CLI launcher.')
+              raise ValueError('Empty tracked CLI launcher.')
           destination = target / name
           if destination.exists():
               if not destination.is_file() or destination.read_bytes() != data:
@@ -168,8 +166,8 @@ jobs:
       changelog-path: 'Docs/CHANGELOG.md'
       executable: 'MouseLock.exe'
 
-      # Replace the legacy application payload, leaving the original ZIP unchanged.
-      replace-app-payload: true
+      # Require an empty application directory in the installer source archive.
+      replace-app-payload: false
 
       # Exclude PDB symbols and assembly XML documentation from both packages.
       # Preserve runtime dependencies and configuration files.
